@@ -7,7 +7,7 @@
 // 中间那一环——把 `lib/client.js`（真实产物）按 DSH client runtime 的加载契约
 // （`window.__ModuleLoader__.load({id, factory})` + `require('react')` + `ctx.get('slots')`）
 // 装进 Chromium，页面**同源代理**到活的 `/dash-api/*`，于是：
-//   * 槽注册契约（`slots.inject('settings.section', …)` → `register({name,id,order,label})`）
+//   * 槽注册契约（`slots.inject('main', …)` + `slots.inject('sidebar.panellist', …)` → 两条 register）
 //   * 样式注入（`<style data-plugin-css=…>`）
 //   * 真实渲染（10 个 KPI、趋势/热力/日历/记录卡，日历 371 格）
 //   * 导出 CSV（点真实按钮 → 真实下载 → 解析列数）
@@ -64,7 +64,7 @@ const page_html = `<!doctype html><html><head><meta charset="utf-8"><title>G2 cl
 <script>
 (function(){
   try { localStorage.setItem('dsh.usageDashboard.v1', JSON.stringify({ range: ${JSON.stringify(RANGE)} })); } catch (e) {}
-  window.__G2 = { injected: [], reg: null, cleanupKinds: [], effectErr: null, exports: null, loadErr: null, disposed: false };
+  window.__G2 = { injected: [], regs: [], reg: null, cleanupKinds: [], effectErr: null, exports: null, loadErr: null, disposed: false };
   window.__ModuleLoader__ = { load: function(def){
     var req = function(id){ if (id === 'react') return window.React; throw new Error('unexpected require ' + id) };
     try {
@@ -72,7 +72,7 @@ const page_html = `<!doctype html><html><head><meta charset="utf-8"><title>G2 cl
       window.__G2.exports = { inject: exports.inject, hasApply: typeof exports.apply === 'function' };
       var slots = {
         inject: function(name, fn){ window.__G2.injected.push(name); fn(); },
-        register: function(opts, render){ window.__G2.reg = { opts: opts, render: render }; return function(){ window.__G2.disposed = true } }
+        register: function(opts, render){ window.__G2.regs.push({ opts: opts, render: render }); window.__G2.reg = { opts: opts, render: render }; return function(){ window.__G2.disposed = true } }
       };
       var ctx = {
         get: function(n){ return n === 'slots' ? slots : undefined },
@@ -129,28 +129,30 @@ try {
   page.on('response', (r) => { if (r.status() >= 400) badResponses.push(r.status() + ' ' + r.url()) })
 
   await page.goto(origin + '/', { waitUntil: 'load' })
-  // 挂载：DSH 的 settings.section 渲染函数就是 register 的第二个参数
+  // 挂载：中央面板的渲染函数就是 `main` 那条 register 的第二个参数
   await page.evaluate(() => {
     const g2 = window.__G2
-    if (!g2.reg) return
+    const main = g2.regs.find((r) => r.opts && r.opts.name === 'main')
+    if (!main) return
     window.ReactDOM.createRoot(document.getElementById('root'))
-      .render(window.React.createElement(g2.reg.render))
+      .render(window.React.createElement(main.render))
   })
   await page.waitForTimeout(4000)
 
   const state = await page.evaluate(() => {
     const g2 = window.__G2
-    const opts = g2.reg && g2.reg.opts
+    const main = g2.regs.find((r) => r.opts && r.opts.name === 'main') || { opts: {} }
+    const panel = g2.regs.find((r) => r.opts && r.opts.name === 'sidebar.panellist') || { opts: {} }
     return {
       inject: g2.exports && g2.exports.inject,
       hasApply: !!(g2.exports && g2.exports.hasApply),
       loadErr: g2.loadErr,
       effectErr: g2.effectErr,
       injected: g2.injected,
-      regName: opts && opts.name,
-      regId: opts && opts.id,
-      regOrder: opts && opts.order,
-      regLabel: opts && typeof opts.label === 'function' ? opts.label() : opts && opts.label,
+      mainKey: main.opts.key,
+      panelId: panel.opts.id,
+      panelOrder: panel.opts.order,
+      panelLabel: panel.opts && typeof panel.opts.label === 'function' ? panel.opts.label() : panel.opts.label,
       cleanupKinds: g2.cleanupKinds,
       styleTag: !!document.querySelector('style[data-plugin-css]'),
       styleCssLen: (document.querySelector('style[data-plugin-css]') || {}).textContent ? document.querySelector('style[data-plugin-css]').textContent.length : 0,
@@ -173,11 +175,11 @@ try {
   check('loader 契约：exports.apply 是函数', state.hasApply)
   check('客户端加载无异常', !state.loadErr, state.loadErr || 'ok')
   check('ctx.effect 无异常（样式/图标注册）', !state.effectErr, state.effectErr || 'ok')
-  check('槽注入名 = settings.section', state.injected.join(',') === 'settings.section', state.injected.join(','))
-  check('槽注册 name = settings.section', state.regName === 'settings.section', String(state.regName))
-  check('槽注册 id = dashboard', state.regId === 'dashboard', String(state.regId))
-  check('槽注册 order = 30', state.regOrder === 30, String(state.regOrder))
-  check('槽注册 label = 数据看板', state.regLabel === '数据看板', String(state.regLabel))
+  check('槽注入名 = main + sidebar.panellist', state.injected.join(',') === 'main,sidebar.panellist', state.injected.join(','))
+  check('main 面板 key = usage-dashboard', state.mainKey === 'usage-dashboard', String(state.mainKey))
+  check('侧栏行 id = usage-dashboard（与 main key 一致）', state.panelId === 'usage-dashboard', String(state.panelId))
+  check('侧栏行 order = 12', state.panelOrder === 12, String(state.panelOrder))
+  check('侧栏行 label = 数据看板', state.panelLabel === '数据看板', String(state.panelLabel))
   check('ctx.effect 都返回 dispose 函数', state.cleanupKinds.length >= 2 && state.cleanupKinds.every((k) => k === 'function'), JSON.stringify(state.cleanupKinds))
   check('样式注入：<style data-plugin-css> 存在且含 .dd-root 规则', state.styleTag && state.styleHasRootSel, 'len=' + state.styleCssLen)
   check('渲染：10 个 KPI', state.kpi === 10, String(state.kpi))

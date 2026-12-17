@@ -6,14 +6,17 @@ export const COST_TIP = '费用按 vibe-usage-model-pricing-extended.csv 定价�
 export const DUR_TIP = '会话时长说明：活跃时长 = 模型生成区间（请求发出 → 回复完成）的累计时长，不含工具执行时间；旧版日志带输出分块时从首个分块起算（不含排队与首 Token 延迟）。并行会话的生成时间会分别累加，因此可能超过 24H。'
 export const TOTAL_TIP = '会话时长说明：总时长 = 每个会话从首条消息到末条消息的时间跨度，先合并重叠区间（并行会话只计一次）再相加；包含中间思考、看代码等空闲时间，但不包含会话之间的间隔，不会超过所选时间范围。'
 export const DAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+// 数据系列配色（浅色主题）：Token = 靛蓝族（输出深、输入浅），缓存 = 琥珀（暖金，
+// 「缓存省钱」的语义，与缓存洞察卡的覆盖率虚线同色）；费用保持绿、时长保持蓝。
+// 全部走 --dd-* 变量兜底（未定义时用 fallback），主题想覆盖时在 .dd-root 上定义即可。
 export const HEAT_SCALES = {
-  tokens: ['transparent', 'var(--dd-htk-1,#e4e4e7)', 'var(--dd-htk-2,#d4d4d8)', 'var(--dd-htk-3,#b8b8bd)', 'var(--dd-htk-4,#9ca3af)', 'var(--dd-htk-5,#7e8794)', 'var(--dd-htk-6,#646b78)', 'var(--dd-htk-7,#52525b)'],
+  tokens: ['transparent', 'var(--dd-htk-1,#eef2ff)', 'var(--dd-htk-2,#e0e7ff)', 'var(--dd-htk-3,#c7d2fe)', 'var(--dd-htk-4,#a5b4fc)', 'var(--dd-htk-5,#818cf8)', 'var(--dd-htk-6,#6366f1)', 'var(--dd-htk-7,#4f46e5)'],
   cost: ['transparent', 'var(--dd-hc-1,#d1fae5)', 'var(--dd-hc-2,#a7f3d0)', 'var(--dd-hc-3,#6ee7b7)', 'var(--dd-hc-4,#34d399)', 'var(--dd-hc-5,#10b981)', 'var(--dd-hc-6,#059669)', 'var(--dd-hc-7,#047857)'],
   dur: ['transparent', 'var(--dd-hd-1,#dbeafe)', 'var(--dd-hd-2,#bfdbfe)', 'var(--dd-hd-3,#93c5fd)', 'var(--dd-hd-4,#60a5fa)', 'var(--dd-hd-5,#3b82f6)', 'var(--dd-hd-6,#2563eb)', 'var(--dd-hd-7,#1d4ed8)']
 }
 export const BREAK_PTS = [0, 15, 30, 45, 60, 75, 90, 100]
 export const TREND_SEG_COLORS = {
-  output: 'var(--dd-text2,#18181b)', input: 'var(--dd-muted2,#71717a)', cache: 'var(--dd-border2,#d4d4d8)',
+  output: 'var(--dd-out,#6366f1)', input: 'var(--dd-in,#38bdf8)', cache: 'var(--dd-cache,#f59e0b)',
   cost: 'var(--dd-green,#10b981)', durActive: 'var(--dd-blue,#3b82f6)', durTotal: 'rgba(59,130,246,0.25)'
 }
 export const MODES = [

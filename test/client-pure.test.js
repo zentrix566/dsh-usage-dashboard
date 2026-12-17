@@ -30,6 +30,24 @@ test('theme.js 的枚举与分档常量稳定', () => {
   assert.deepEqual(Object.keys(theme.HEAT_SCALES), ['tokens', 'cost', 'dur'])
 })
 
+test('数据系列不得退回灰阶（配色语义：Token=靛蓝族、缓存=琥珀、费用=绿、时长=蓝）', () => {
+  // v0.3.24 前趋势柱输出/输入/缓存与 Token 热力图都是灰阶（审计反馈「柱形图黑白的」）。
+  // 这里钉住：三个 Token 段各有独立色相（blue≠amber），且 fallback 不再出现旧灰阶值。
+  const seg = theme.TREND_SEG_COLORS
+  const GRAYSCALE = ['#18181b', '#71717a', '#d4d4d8', '#e4e4e7']
+  for (const key of ['output', 'input', 'cache']) {
+    assert.ok(!GRAYSCALE.some((g) => seg[key].includes(g)), key + ' 的 fallback 不得是灰阶：' + seg[key])
+  }
+  assert.notEqual(seg.output, seg.input, '输出/输入必须可区分（堆叠段同色会分不出层次）')
+  assert.ok(seg.output.includes('6366f1'), '输出 = 靛蓝 #6366f1（Token 主视觉）')
+  assert.ok(seg.cache.includes('f59e0b'), '缓存 = 琥珀 #f59e0b（与缓存洞察卡覆盖率同色）')
+  // Token 热力图色阶：transparent + 7 档，从浅靛蓝到深靛蓝单调加深
+  const ramp = theme.HEAT_SCALES.tokens
+  assert.equal(ramp.length, 8)
+  assert.equal(ramp[0], 'transparent')
+  assert.ok(ramp[7].includes('4f46e5'), '最深档 = indigo-700')
+})
+
 test('format.js：数值/时长/百分比/日期格式化', () => {
   assert.equal(format.pad2(5), '05')
   assert.equal(format.pad2(12), '12')
@@ -99,6 +117,28 @@ test('chart-math.js：分档、热力配色与雷达归一', () => {
 
   assert.equal(math.RADAR_DEFS.length, math.RADAR_AXES)
   assert.ok(math.RADAR_DEFS.every((d) => typeof d.score === 'function' && typeof d.fmt === 'function'))
+})
+
+test('chart-math.js：时间轴从第一次实际使用开始（trimLeadingIdleBuckets 裁头部空桶）', () => {
+  // 用户反馈：每小时趋势固定从 0 点铺起，开始使用前是一排零柱，应从开始用的时间开始。
+  const idle = (i) => ({ label: String(i), input: 0, output: 0, cache: 0, totalMs: 0 })
+  const used = (i) => ({ label: String(i), input: 100, output: 50, cache: 10, totalMs: 0 })
+  const spanOnly = (i) => ({ label: String(i), input: 0, output: 0, cache: 0, totalMs: 5 })
+  // 0–8 点空闲、9 点起使用 → 从 9 开始，末尾不动
+  const out = math.trimLeadingIdleBuckets([0, 1, 2, 3, 4, 5, 6, 7, 8].map(idle).concat([used(9), used(10)]))
+  assert.equal(out.length, 2)
+  assert.equal(out[0].label, '9')
+  assert.equal(out[1].label, '10')
+  // totalMs > 0 也算使用（会话存活时段），不被裁掉
+  assert.equal(math.trimLeadingIdleBuckets([idle(0), spanOnly(1), used(2)])[0].label, '1')
+  // 全空闲窗口 → 空数组（卡片自己显示「暂无数据」）
+  assert.deepEqual(math.trimLeadingIdleBuckets([idle(0), idle(1)]), [])
+  // 空数组 / 非数组 → 空
+  assert.deepEqual(math.trimLeadingIdleBuckets([]), [])
+  assert.deepEqual(math.trimLeadingIdleBuckets(null), [])
+  // 无头部空桶 → 返回原引用（配合 useMemo 稳定 prop 身份，柱子选中态不因重渲染丢失）
+  const noIdle = [used(0), idle(1)]
+  assert.equal(math.trimLeadingIdleBuckets(noIdle), noIdle)
 })
 
 test('client/host.js：列表参数是 JSON 数组编码（F14 契约的客户端半边）', async () => {

@@ -6,7 +6,7 @@
 
 [![npm](https://img.shields.io/npm/v/%40skkjkk%2Fdsh-usage-dashboard)](https://www.npmjs.com/package/@skkjkk/dsh-usage-dashboard) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) [![Changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-blue.svg)](CHANGELOG.md)
 
-`dsh-usage-dashboard` is a DSH **bundle plugin**. It reads local DSH session data and adds a **Settings → 数据看板** view for usage statistics. All aggregation stays on the local machine; **session content is never sent to any external service**.
+`dsh-usage-dashboard` is a DSH **bundle plugin**. It reads local DSH session data and adds a **central "数据看板" panel** (a left-sidebar entry, alongside panels such as "GLM usage"). All aggregation stays on the local machine; **session content is never sent to any external service**.
 
 The interaction model is inspired by VibeCafe.ai's Vibe Usage, offering metric toggles, distribution hover and detail browsing. All rollups and aggregation happen locally.
 
@@ -16,7 +16,7 @@ The interaction model is inspired by VibeCafe.ai's Vibe Usage, offering metric t
 
 ### Filters and time range
 
-The top filter bar switches the time range among `today / 24H / 7D / 30D / 90D / custom` (custom opens from/to date pickers). **Model filtering is multi-select grouped by vendor** — expand a vendor to pick specific models; once selected, the button shows "N项". A project dropdown selects a single project, and active filters can be cleared in one click. The chosen range, filters and display preferences are stored locally (`localStorage`) and restored after reopening settings or reloading the plugin. A "统计中" indicator shows while data refreshes.
+The top filter bar switches the time range among `today / 24H / 7D / 30D / 90D / custom` (custom opens from/to date pickers). **Model filtering is multi-select grouped by vendor** — expand a vendor to pick specific models; once selected, the button shows "N项". A project dropdown selects a single project, and active filters can be cleared in one click. The chosen range, filters and display preferences are stored locally (`localStorage`) and restored after switching panels or reloading the plugin. A "统计中" indicator shows while data refreshes.
 
 ### KPI overview
 
@@ -28,7 +28,7 @@ The top filter bar switches the time range among `today / 24H / 7D / 30D / 90D /
 
 ### Trend chart
 
-Granularity adapts to the selected range: **hourly for today / 24H, daily for 7D / 30D, weekly for 90D** (a custom range picks hourly at ≤48h, daily at ≤62d, weekly beyond that). It switches among three modes:
+Granularity adapts to the selected range: **hourly for today / 24H, daily for 7D / 30D, weekly for 90D** (a custom range picks hourly at ≤48h, daily at ≤62d, weekly beyond that). The axis starts at the **first real activity** inside the window — idle time before that no longer takes up space (the tail is kept to the window's end). It switches among three modes:
 
 - **Token** — output / input / cache stack as segments with independently toggleable legend items;
 - **Cost** — estimated cost aggregated per bucket;
@@ -114,9 +114,9 @@ The dashboard follows the DSH light/dark theme: colors are driven by a CSS varia
 
 | Item | Requirement |
 | --- | --- |
-| DSH | `0.1.3-alpha.2` or newer (verified up to `0.1.7-rc.2`) |
+| DSH | `0.3.0-rc.2` or newer (the central `main` + `sidebar.panellist` slots ship with the 0.3 line; the legacy `settings.section` entry was removed in v0.3.24) |
 | Node.js | `>=18` (declared in `package.json` `engines`) |
-| Runtime | DSH Web / Desktop GUI (the client half registers a `settings.section`) |
+| Runtime | DSH Web / Desktop GUI (the client half registers the central `main` panel plus a `sidebar.panellist` row) |
 
 The plugin adapts across DSH versions through capability probing: when `sessionPersistence` is available it reads individual session logs directly (fast path), otherwise it falls back to `sessionQuery.listSessions`; when the `timer` service is missing only periodic reconcile and pre-warm degrade, and the HTTP routes are unaffected. See [COMPAT.md](COMPAT.md) for the full capability matrix, rc.1 → rc.2 differences and the upgrade checklist.
 
@@ -132,7 +132,7 @@ Open DSH Settings, find the plugin management entry, click **Add Plugin**, and e
 | GitHub repository | Repository URL | `https://github.com/skkjkk/dsh-usage-dashboard` |
 | Local directory | Absolute path | `D:\path\to\dsh-usage-dashboard` |
 
-The **Install Source** dropdown (top-right) lets you choose the npm registry (default / China mirror). After installation, restart DSH and open **Settings → 数据看板**.
+The **Install Source** dropdown (top-right) lets you choose the npm registry (default / China mirror). After installation, restart DSH and click the **数据看板** icon in the left sidebar.
 
 ### Option 2: DSH CLI
 

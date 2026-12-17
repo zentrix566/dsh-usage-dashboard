@@ -1,7 +1,7 @@
 {
   "name": "@skkjkk/dsh-usage-dashboard",
-  "description": "DSH usage statistics dashboard: token / cost / duration / session aggregation with trend, heatmap and calendar views (settings.section \"数据看板\").",
-  "version": "0.3.23",
+  "description": "DSH usage statistics dashboard: token / cost / duration / session aggregation with trend, heatmap and calendar views (central panel \"数据看板\").",
+  "version": "0.3.24",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -24,19 +24,20 @@
       "patch": "./cordis.patch.yml"
     },
     "client": {
+      "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-runtime",
         "@deepseek-ai/dsh-client-modules",
-        "@deepseek-ai/dsh-client-connection",
-        "@deepseek-ai/dsh-client-ui-settings"
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
       ],
       "platform": "web"
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-client-connection": ">=0.1.0-rc.6 <0.3.0 || ^0.1.7-rc.1 || ^0.2.0-rc.1",
-    "@deepseek-ai/dsh-client-modules": ">=0.1.0-rc.6 <0.3.0 || ^0.1.7-rc.1 || ^0.2.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-settings": ">=0.1.0-rc.6 <0.3.0 || ^0.1.7-rc.1 || ^0.2.0-rc.1",
+    "@deepseek-ai/dsh-client-connection": ">=0.1.0-rc.6 <0.3.0 || ^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-modules": ">=0.1.0-rc.6 <0.3.0 || ^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.1.0-rc.6 <0.3.0 || ^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.3.0-rc.2",
     "react": "^18.2.0"
   },
   "files": [
@@ -72,6 +73,7 @@
     "esbuild": "^0.28.2",
     "playwright": "^1.63.0",
     "react-dom": "^18.3.1",
+    "react-test-renderer": "^18.3.1",
     "semver": "^7.8.5"
   }
 }

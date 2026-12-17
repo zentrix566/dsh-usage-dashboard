@@ -6,7 +6,7 @@
 
 [![npm](https://img.shields.io/npm/v/%40skkjkk%2Fdsh-usage-dashboard)](https://www.npmjs.com/package/@skkjkk/dsh-usage-dashboard) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) [![Changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-blue.svg)](CHANGELOG.md)
 
-`dsh-usage-dashboard` 是一个 DSH **bundle 插件**。它直接读取 DSH 本地会话数据，在 **设置 → 数据看板** 中提供用量统计。所有聚合都在本机完成，**不会向外部服务发送任何会话内容**。
+`dsh-usage-dashboard` 是一个 DSH **bundle 插件**。它直接读取 DSH 本地会话数据，在**中央面板「数据看板」**（左侧栏入口，与「GLM 用量」等面板并排）中提供用量统计。所有聚合都在本机完成，**不会向外部服务发送任何会话内容**。
 
 交互参考 VibeCafe.ai 的 Vibe Usage，提供指标切换、分布 hover 与明细浏览；统计与聚合完全在本地完成。
 
@@ -16,7 +16,7 @@
 
 ### 筛选与时间范围
 
-顶部筛选器支持时间范围 `今天 / 24H / 7D / 30D / 90D / 自定义`（自定义可填起止日期）；**模型筛选为多选、按厂商分组**（可展开勾选具体模型，选中后按钮显示「N项」）；项目下拉可选单个项目；有筛选时可一键**清除**。所选范围、筛选与显示偏好保存在本地（`localStorage`），重开设置或重载插件后仍保留。数据刷新期间显示「统计中」。
+顶部筛选器支持时间范围 `今天 / 24H / 7D / 30D / 90D / 自定义`（自定义可填起止日期）；**模型筛选为多选、按厂商分组**（可展开勾选具体模型，选中后按钮显示「N项」）；项目下拉可选单个项目；有筛选时可一键**清除**。所选范围、筛选与显示偏好保存在本地（`localStorage`），切换面板或重载插件后仍保留。数据刷新期间显示「统计中」。
 
 ### KPI 总览
 
@@ -28,7 +28,7 @@
 
 ### 趋势图
 
-随所选范围自动切换粒度：**今天 / 24H 为每小时，7D / 30D 为每日，90D 为每周**（自定义范围按跨度：≤48 小时用小时、≤62 天用天，更长用周）。可在 **Token / 费用 / 时长** 三种口径间切换：
+随所选范围自动切换粒度：**今天 / 24H 为每小时，7D / 30D 为每日，90D 为每周**（自定义范围按跨度：≤48 小时用小时、≤62 天用天，更长用周）。时间轴从窗口内**第一次实际使用**的时间点开始绘制，开始前的空档不再占位（末尾保留到窗口终点）。可在 **Token / 费用 / 时长** 三种口径间切换：
 
 - **Token**：输出 / 输入 / 缓存分段堆叠，图例可单独显隐；
 - **费用**：按桶汇总的估算费用；
@@ -114,9 +114,9 @@
 
 | 项 | 要求 |
 | --- | --- |
-| DSH | `0.1.3-alpha.2` 及以上（已在 `0.2.0-rc.1` 上验证） |
+| DSH | `0.3.0-rc.2` 及以上（中央面板 `main` + `sidebar.panellist` 槽需要 0.3 线；旧版的 `settings.section` 入口自 v0.3.24 起移除） |
 | Node.js | `>=18`（`package.json` 的 `engines` 声明） |
-| 运行环境 | DSH Web / Desktop GUI（客户端半边注册为 `settings.section`） |
+| 运行环境 | DSH Web / Desktop GUI（客户端半边注册中央面板 `main` + 侧栏行 `sidebar.panellist`） |
 
 插件通过特性探测适配不同 DSH 版本：`sessionPersistence` 可用时直读单会话日志（快路径），否则回退到 `sessionQuery.listSessions`；`timer` 服务缺失时仅周期 reconcile 与预热降级，HTTP 路由不受影响。完整能力矩阵、rc.1 → rc.2 差异与升级例行程序见 [COMPAT.md](COMPAT.md)。
 
@@ -132,7 +132,7 @@
 | GitHub 仓库 | 仓库地址 | `https://github.com/skkjkk/dsh-usage-dashboard` |
 | 本地目录 | 绝对路径 | `D:\path\to\dsh-usage-dashboard` |
 
-右上角「安装源」可选择 npm 源（默认 / 中国大陆镜像源）。安装完成后重启 DSH，打开 **设置 → 数据看板**。
+右上角「安装源」可选择 npm 源（默认 / 中国大陆镜像源）。安装完成后重启 DSH，点左侧栏的 **数据看板** 图标。
 
 ### 方式二：使用 DSH CLI
 

@@ -276,7 +276,7 @@ export function CacheTrendCard(props) {
       const yTot = toYV(tot), yRead = toYV(v.read)
       const dim = hoverIdx != null && hoverIdx !== i
       return h('g', { key: 'b' + i, className: 'ddc-bar', style: { opacity: dim ? 0.45 : 1, '--i': i } },
-        h('rect', { x: toXB(i) - BW / 2, y: yTot, width: BW, height: Math.max(1, yRead - yTot), rx: 2, style: { fill: 'var(--dd-bar-o,#e4e4e7)' } }),
+        h('rect', { x: toXB(i) - BW / 2, y: yTot, width: BW, height: Math.max(1, yRead - yTot), rx: 2, style: { fill: 'var(--dd-bar-o,#bae6fd)' } }),
         v.read > 0 ? h('rect', { x: toXB(i) - BW / 2, y: yRead, width: BW, height: Math.max(1, base - yRead), rx: 2, style: { fill: 'var(--dd-green,#10b981)', opacity: 0.85 } }) : null)
     })),
     mkXLabels(toXB)
@@ -314,7 +314,7 @@ export function CacheTrendCard(props) {
         h('span', { className: 'lg' }, h('i', { className: 'sw', style: { borderTopColor: 'var(--dd-faint,#a1a1aa)', borderTopStyle: 'dotted' } }), '均值'))
     : h('div', { key: 'g' + switchSeq, className: 'dd-cache-legend ddc-in' },
         h('span', { className: 'lg' }, h('i', { className: 'sw blk', style: { background: 'var(--dd-green,#10b981)' } }), '缓存读取'),
-        h('span', { className: 'lg' }, h('i', { className: 'sw blk', style: { background: 'var(--dd-bar-o,#e4e4e7)' } }), '未命中计费输入'))
+        h('span', { className: 'lg' }, h('i', { className: 'sw blk', style: { background: 'var(--dd-bar-o,#bae6fd)' } }), '未命中计费输入'))
 
   // ---- 模型排行 ----
   let modelsEl = null

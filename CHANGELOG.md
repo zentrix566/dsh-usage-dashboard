@@ -2,6 +2,54 @@
 
 All notable changes to `@skkjkk/dsh-usage-dashboard` are documented here.
 
+## [0.3.24] - 2026-12-17
+
+### 看板迁到中央面板（`settings.section` → `main` + `sidebar.panellist`）
+
+> 参照 `dsh-glm-quota` 在同一运行实例上的成熟用法（ui-layout / ui-sidebar 声明的槽 +
+> `immediately: true`）。**未改取价与折叠语义（`CACHE_FORMAT_VERSION` 仍为 21）**：
+> 费用估算口径不变，`glm-5.3-flash` 等模型本就按定价 CSV 的智谱官方按量价计费。
+
+- **客户端入口**：不再注册 `settings.section`（设置页入口移除），改为
+  `slots.inject('main')` 注册 keyed 面板（key = `usage-dashboard`）+
+  `slots.inject('sidebar.panellist')` 注册侧栏行（id 与 key 一致、order 12、label 数据看板）。
+  `main` 的 key 与 `sidebar.panellist` 的 id 必须一致——侧栏按 id 把选中路由到同 id 面板。
+- **图标组件化**：`nav-icon.js` 的 `installDashboardNavIcon`（对设置壳做 MutationObserver
+  DOM 补丁替换齿轮图标）随设置页入口一并删除；侧栏行图标改为注册时声明的 React 组件
+  `panel-icon.js`（同一网格字形，尺寸由 icon Factory 的 props 传入）。
+- **面板布局**：中央面板外层容器裁溢出且无滚动条 → 新增 `.dd-root`（撑满面板、
+  `overflow:hidden`）/`.dd-scroll`（内部滚动）/`.dd-page`（居中 1400px 版心）三层，
+  `.dd-dash` 改 flex 撑满剩余高度。信息弹层是 `position:fixed`，不受裁剪影响。
+- **数据系列配色**（用户反馈「柱形图都是黑白的」）：趋势图 Token 堆叠柱改为
+  **输出 = 靛蓝 `#6366f1` / 输入 = 天蓝 `#38bdf8` / 缓存 = 琥珀 `#f59e0b`**（此前是
+  近黑/深灰/浅灰）；Token 热力图色阶由灰阶改为**靛蓝渐变**（indigo-50→700，与趋势柱
+  同族）；缓存洞察「未命中计费输入」底柱浅灰 → 浅天蓝（输入语义）；KPI「缓存 Token」
+  数值灰 → 琥珀、费用数值绿色加深提升可读性；Token tooltip 数值灰 → 靛蓝。费用（绿）、
+  时长（蓝）、日历、分布环图、雷达原配色不变；网格线/无遥测空心点等中性骨架保持灰色。
+  全部走 `--dd-*` 变量兜底，主题可在 `.dd-root` 上覆盖。`test/client-pure.test.js`
+  钉住「数据系列不得退回灰阶」契约；渲染快照 trend/heat/cache-trend 显式刷新。
+- **时间轴从第一次实际使用开始**（用户反馈「每小时趋势怎么从 0 点开始」）：趋势 / 缓存
+  卡裁掉窗口头部的空桶（0 点 → 首次使用之间的整点不再占位零柱），从第一条有数据的
+  桶画起；末尾保留到窗口终点。「有使用」= 三类 token 任一 > 0 或 `totalMs > 0`
+  （跨零点存活的会话让零点后每小时 `totalMs > 0`，那确实是使用中的时间，不裁）。
+  纯函数 `chart-math.trimLeadingIdleBuckets` + 单测钉住（含「无头部空桶返回原引用，
+  配合 useMemo 稳定柱子选中态」）；全空闲窗口显示「暂无数据」。
+- **修复回归：时间轴裁剪首版把 `useMemo` 放在提前 return 之后**，数据到达的第二次渲染
+  多出一个 Hook，React 抛「Rendered more hooks」把整块面板崩成空白（SSR 只渲染首帧、
+  client-check 全绿，上线即踩）。已把 Hook 移到两个提前 return 之前；`client-check.mjs`
+  新增**挂载再渲染守卫**（react-test-renderer 走完整 Hook 生命周期：挂载加载帧 →
+  stub fetch flush 数据帧，Hook 乱序在 act 里抛错即失败；rAF 用永不执行的桩防进程
+  吊死），并用「临时复原 bug → 守卫必须变红」反证过。
+- **元数据**：`dsh.client.inject` 改为 `runtime` / `modules` / `ui-layout` / `ui-sidebar`
+  （connection 与 ui-settings 不再被客户端引用；旧 DSH 对缺失的 inject 名静默跳过），
+  新增 `immediately: true`（懒加载会让侧栏行缺席）；三个 DSH peer 范围追加
+  `|| ^0.3.0-rc.2`（面板槽需要 0.3 线；0.3.0-rc.1 不匹配）。lockfile 已同步。
+- **守卫同步**：`smoke-host.mjs` / `verify-pack.mjs` 的已知槽白名单换成
+  `main` + `sidebar.panellist`；`client-check.mjs` 断言两条 register（main 的 key、
+  panellist 的 id/order/label、两个 render）；`verify-client-live.mjs`（G2）同步新契约；
+  `test/peer-range.test.js` ③/④ 矩阵加入 0.3 线，inject 断言补 ui-layout / ui-sidebar
+  与 `immediately`。
+
 ## [0.3.23] - 2026-10-23
 
 ### MiniMax-M3.1-Flash 补录 + 新增「缓存写入」计费维度（`CACHE_FORMAT_VERSION` 20 → 21）

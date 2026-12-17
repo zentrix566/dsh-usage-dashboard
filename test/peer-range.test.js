@@ -53,12 +53,18 @@ test('G1: 三个 DSH peer 包声明同一范围，且 §COMPAT 的矩阵与 semv
   for (const v of ['0.1.0-rc.6', '0.1.0-rc.8']) {
     assert.equal(semver.satisfies(v, range), true, v + ' 必须匹配：它是 lockfile 里实际解析到的版本')
   }
-  // ③ 仍然分发的两条预发布线：npm latest 0.1.7-rc.x 与桌面端 0.2.0-rc.x
+  // ③ 仍然分发的预发布线：npm latest 0.1.7-rc.x、桌面端 0.2.0-rc.x，
+  //    以及 0.3.0-rc.x（v0.3.24 起客户端挂在 main + sidebar.panellist 槽上，
+  //    这两个槽由 0.3 线的 ui-layout / ui-sidebar 声明——参照 dsh-glm-quota 的 engines ^0.3.0-rc.2）
   for (const v of ['0.1.7-rc.1', '0.1.7-rc.2', '0.2.0-rc.1', '0.2.0-rc.2']) {
     assert.equal(semver.satisfies(v, range), true, v + ' 必须匹配（否则 npm latest / 当前桌面端会报 peer 不满足）')
   }
+  for (const v of ['0.3.0-rc.2', '0.3.0-rc.3', '0.3.0']) {
+    assert.equal(semver.satisfies(v, range), true, v + ' 必须匹配：新增的 ^0.3.0-rc.2 线（0.3.0 稳定版包含在内）')
+  }
   // ④ 明确排除：范围外的稳定版 / 下一个 minor / 更老的版本
-  for (const v of ['0.0.9', '0.3.0', '0.3.0-rc.1', '0.4.0', '1.0.0']) {
+  //    0.3.0-rc.1 不匹配：^0.3.0-rc.2 的下限就是 rc.2（rc.1 < rc.2）
+  for (const v of ['0.0.9', '0.3.0-rc.1', '0.4.0', '1.0.0']) {
     assert.equal(semver.satisfies(v, range), false, v + ' 不应匹配 ' + range)
   }
   // ⑤ 已知不匹配的历史预发布（严格 semver 无法表达，见文件头注释）：显式钉住，
@@ -123,10 +129,15 @@ test('G1: 「任意 0.2.x 预发布」在严格 semver 下不可表达（只能�
   assert.equal(semver.satisfies('0.2.0-rc.1', '>=0.1.0-rc.6 <0.3.0', true), false, 'loose 模式不会打开 includePrerelease')
 })
 
-test('G1: dsh.client.inject 同时保留新旧两个 client runtime 包名', () => {
+test('G1: dsh.client.inject 保留新旧两个 client runtime 包名 + 中央面板所需槽宿主', () => {
   // 预发布不匹配的残留风险由装配侧兜底：0.1.x 桌面端只有 dsh-client-runtime，
   // 0.2.x 换成 dsh-client-modules；inject 引用不存在的包会被静默跳过，所以两个都声明。
+  // v0.3.24 起看板注册进中央面板（main，ui-layout 声明）与侧栏面板列表
+  // （sidebar.panellist，ui-sidebar 声明），这两个槽宿主包必须先于本 bundle 加载。
   const inject = pkg.dsh?.client?.inject || []
   assert.ok(inject.includes('@deepseek-ai/dsh-client-runtime'), '旧 DSH 需要 runtime 名字')
   assert.ok(inject.includes('@deepseek-ai/dsh-client-modules'), '新 DSH 需要 modules 名字')
+  assert.ok(inject.includes('@deepseek-ai/dsh-client-ui-layout'), 'main 槽由 ui-layout 声明')
+  assert.ok(inject.includes('@deepseek-ai/dsh-client-ui-sidebar'), 'sidebar.panellist 槽由 ui-sidebar 声明')
+  assert.equal(pkg.dsh?.client?.immediately, true, '面板行要在客户端启动时就在场（懒加载会让侧栏行缺席）')
 })

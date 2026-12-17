@@ -183,7 +183,7 @@ ${DARK ? '<script>document.addEventListener("DOMContentLoaded",function(){docume
     var req = function(id){ if(id==='react') return window.React; throw new Error('unexpected require '+id); };
     var exports = def.factory(req);
     var ctx = {
-      get: function(name){ if(name==='slots') return { inject: function(n,fn){fn();}, register: function(d,r){ window.__CAPTURED__=r; return function(){}; } }; return undefined; },
+      get: function(name){ if(name==='slots') return { inject: function(n,fn){fn();}, register: function(d,r){ if(d && d.name==='main') window.__CAPTURED__=r; return function(){}; } }; return undefined; },
       effect: function(fn){ try{ fn(); }catch(e){ window.__EFFECT_ERR__ = String(e); } },
       on: function(){}, interval: function(){ return function(){}; }, logger: console
     };

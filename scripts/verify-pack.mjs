@@ -79,13 +79,15 @@ try {
     'conversation.view',
     'settings.plugin.item',
     'settings.plugins.tab',
-    'settings.section',
     'settings.general.item',
     'conversation.session.header.actions',
     'conversation.session.header.utilities',
     'conversation.input.dock',
     'conversation.composer.dock',
     'sidebar.footer.action',
+    // 中央面板（ui-layout 的 keyed slot）+ 侧栏面板列表（ui-sidebar）
+    'main',
+    'sidebar.panellist',
     'shell.overlay'
   ])
 

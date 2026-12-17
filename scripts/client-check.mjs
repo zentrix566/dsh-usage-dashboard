@@ -251,6 +251,59 @@ renders('UnmatchedBadge (unmatched row)', h(primitives.UnmatchedBadge, {
 // Popup renders its trigger in SSR (the panel needs layout, which has no DOM here).
 renders('Popup trigger', h(primitives.Popup, { open: true, onToggle: noop, onClose: noop, title: '说明' }, '正文'))
 
+// ---- 3b) Dashboard 挂载再渲染守卫：Hook 顺序回归（SSR 首帧抓不住） ----
+// v0.3.24 真实踩过：useMemo 被放在提前 return（加载中/加载失败）之后，SSR 只渲染
+// 首帧全绿，浏览器里数据到达的第二次渲染多出一个 Hook，React 抛「Rendered more
+// hooks」把整块面板崩成空白。这里用 react-test-renderer 走完整 Hook 生命周期：
+// 挂载（加载帧）→ flush fetch（数据帧），任何 Hook 乱序都会在 act 里抛错。
+console.log('client check — Dashboard mounted re-render (hook order)')
+{
+  const TestRenderer = (await import('react-test-renderer')).default
+  const { act } = await import('react-test-renderer')
+  const realFetch = globalThis.fetch
+  // 按端点喂桩数据：usage 用引擎真实 payload；calendar 空对象停在加载态；
+  // detail 返回空页。三张卡的消费端都有防御（r && r.rows 等），不会误抛。
+  const stubPayload = (u) => {
+    const path = String(u || '')
+    if (path.indexOf('/dash-api/usage') !== -1) return usage
+    if (path.indexOf('/dash-api/detail') !== -1) return { rows: [], total: 0, gran: 'day' }
+    return {}
+  }
+  globalThis.fetch = (u) => Promise.resolve({ json: () => Promise.resolve(stubPayload(u)) })
+  // useTween（KPI 数字动画）依赖 rAF：给一个永不执行的桩（只返回句柄），动画停在
+  // 起始值不影响 Hook 顺序检查，也不会让定时器把 node 进程吊住。
+  const realRaf = globalThis.requestAnimationFrame
+  const realCaf = globalThis.cancelAnimationFrame
+  globalThis.requestAnimationFrame = () => 0
+  globalThis.cancelAnimationFrame = () => {}
+  const reactErrors = []
+  const realConsoleError = console.error
+  console.error = (...a) => { reactErrors.push(a.map(String).join(' ')) }
+  let renderer = null
+  let mountedOk = false
+  let dataOk = false
+  try {
+    await act(async () => { renderer = TestRenderer.create(h(Dashboard, null)) })
+    mountedOk = renderer.toJSON() !== null
+    // flush：fetch 的 promise 落地 → setState → 数据帧渲染（Hook 乱序在这里抛）。
+    await act(async () => {})
+    const json = JSON.stringify(renderer.toJSON())
+    dataOk = json.indexOf('dd-kpi') !== -1
+    renderer.unmount()
+  } catch (e) {
+    reactErrors.push('mounted render threw: ' + String((e && e.message) || e))
+    try { if (renderer) renderer.unmount() } catch (e2) { /* 树已崩，忽略 */ }
+  }
+  console.error = realConsoleError
+  globalThis.fetch = realFetch
+  globalThis.requestAnimationFrame = realRaf
+  globalThis.cancelAnimationFrame = realCaf
+  isTrue('Dashboard 挂载（加载帧）无异常', mountedOk)
+  isTrue('Dashboard 数据帧渲染出 KPI（Hook 顺序一致）', dataOk)
+  isTrue('无 React hook 顺序告警', !reactErrors.some((m) => /Rendered (more|fewer) hooks/.test(m)),
+    (reactErrors.find((m) => /Rendered (more|fewer) hooks|mounted render threw/.test(m)) || 'none'))
+}
+
 // ---- 4) built bundle: loader contract + slot registration ----
 console.log('client check — built bundle')
 {
@@ -269,15 +322,23 @@ console.log('client check — built bundle')
   eq('bundle inject', JSON.stringify(mod.inject), '["slots"]')
   isTrue('bundle exports apply', typeof mod.apply === 'function')
   const registered = []
+  const renders = []
   mod.apply({
     get: (name) => name === 'slots'
-      ? { inject: (_slot, factory) => factory(), register: (def) => { registered.push(def) } }
+      ? { inject: (_slot, factory) => factory(), register: (def, render) => { registered.push(def); renders.push(render) } }
       : undefined,
     effect: (fn) => { fn(); return () => {} }
   })
-  eq('slot registered', registered.length, 1)
-  eq('slot id', registered[0] && registered[0].id, 'dashboard')
-  eq('slot order', registered[0] && registered[0].order, 30)
+  eq('slots registered', registered.length, 2)
+  // 中央面板：`main`（keyed slot，key = PANEL_ID）+ 侧栏行（sidebar.panellist，id 必须与 key 一致）
+  eq('main slot name', registered[0] && registered[0].name, 'main')
+  eq('main slot key', registered[0] && registered[0].key, 'usage-dashboard')
+  isTrue('main slot render is a component', typeof renders[0] === 'function')
+  eq('panellist slot name', registered[1] && registered[1].name, 'sidebar.panellist')
+  eq('panellist id matches main key', registered[1] && registered[1].id, registered[0] && registered[0].key)
+  eq('panellist order', registered[1] && registered[1].order, 12)
+  isTrue('panellist label', !!(registered[1] && typeof registered[1].label === 'function' && registered[1].label() === '数据看板'))
+  isTrue('panellist render is a component', typeof renders[1] === 'function')
   isTrue('styles injected by apply', appended.length === 1)
   // apply() must be tolerant of a host without the slots service.
   mod.apply({ get: () => undefined, effect: (fn) => { fn(); return () => {} } })

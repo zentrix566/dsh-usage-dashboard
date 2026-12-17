@@ -21,6 +21,23 @@ export function heatColor(v, bps, colors) {
   }
   return colors[1]
 }
+// 趋势 / 缓存图的时间轴裁剪：窗口起点到「第一次实际使用」之间的空桶不再占位——
+// 「今天 / 24H / 自定义」的每小时（每日/每周同理）此前固定从 0 点铺起，开始使用前的
+// 一长排零柱没有信息量，还把有效时段压扁（用户反馈：应该从开始用的时间开始）。
+// 「有使用」= 三类 token 任一 > 0 或 totalMs > 0（与总时长口径一致：跨零点的存活
+// 会话让零点后每小时 totalMs > 0，那确实是使用中的时间，不应裁掉）。
+// 只裁头部：末尾保留到窗口终点（现在 / 自选止期），「最近多久没动」仍是信息。
+// 无头部空桶时原样返回同一引用（配合调用方 useMemo 稳定 prop 身份，选中高亮不丢）。
+export function trimLeadingIdleBuckets(buckets) {
+  const list = Array.isArray(buckets) ? buckets : []
+  let first = 0
+  while (first < list.length) {
+    const b = list[first]
+    if ((b.input || 0) + (b.output || 0) + (b.cache || 0) > 0 || (b.totalMs || 0) > 0) break
+    first++
+  }
+  return first === 0 ? list : list.slice(first)
+}
 export const RADAR_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444']
 export const RADAR_AXES = 6
 export const RADAR_ANGLE_STEP = (2 * Math.PI) / RADAR_AXES

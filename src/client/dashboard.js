@@ -12,6 +12,7 @@ import { CalendarChart } from './cards/calendar.js'
 import { RecordsCard } from './cards/records.js'
 import { loadPrefs, savePrefs } from './prefs.js'
 import { isPollingPaused } from './hooks.js'
+import { trimLeadingIdleBuckets } from './chart-math.js'
 import { React, h } from './react.js'
 import { host } from './host.js'
 
@@ -90,14 +91,31 @@ export function Dashboard() {
   // 卸载时清掉淡入定时器，避免对已卸载组件 setState（审计 F30）。
   React.useEffect(() => () => { clearTimeout(animTimer.current) }, [])
 
+  // 时间轴从第一次实际使用开始：裁掉窗口头部（0 点 → 首次使用）的空桶。
+  // useMemo 必须在两个提前 return（加载中 / 加载失败）之前调用——Hook 顺序在每个
+  // 渲染必须一致，放在 return 之后会让第二次渲染多出一个 Hook，React 直接抛
+  // 「Rendered more hooks」把整块面板崩成空白（v0.3.24 真实踩过，SSR 只渲染首帧
+  // 抓不到）。useMemo 同时保证同一份数据下 prop 身份稳定——TrendChart 里点击
+  // 柱子的选中态以 buckets 为依赖重置，裁剪数组每次渲染都是新引用会把选中清掉。
+  const chartBuckets = React.useMemo(
+    () => trimLeadingIdleBuckets(state.data ? state.data.buckets : []),
+    [state.data]
+  )
+
   const secHead = h('div', { className: 'dd-sec-head' },
     h('h2', { className: 'dd-sec-heading' }, '数据看板'),
     h('p', { className: 'dd-sec-intro' }, '查看 DSH 会话的 Token 用量、费用与时长统计。'))
+  // 中央面板（main slot）的外层容器会裁掉溢出内容且不提供滚动条：
+  // 页面自己撑满面板高度、内部滚动，内容保持居中的 1400px 版心
+  // （与 dsh-glm-quota 的 .glmq-page/.glmq-scroll/.glmq-content 同一结构）。
+  const page = (...kids) => h('div', { className: 'dd-root' },
+    h('div', { className: 'dd-scroll' },
+      h('div', { className: 'dd-page' }, ...kids)))
   if (state.loading) {
-    return h('div', { className: 'dd-root' }, secHead, h('div', { className: 'dd-dash' }, h('div', { className: 'dd-loading' }, '加载中...')))
+    return page(secHead, h('div', { className: 'dd-dash' }, h('div', { className: 'dd-loading' }, '加载中...')))
   }
   if (state.error || !state.data || !state.data.totals) {
-    return h('div', { className: 'dd-root' }, secHead,
+    return page(secHead,
       h('div', { className: 'dd-dash' },
         h('div', { className: 'dd-empty' }, '数据加载失败', h('button', { type: 'button', onClick: () => load(false), style: { color: 'var(--dd-text2,#18181b)', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12 } }, '重试'))))
   }
@@ -128,8 +146,7 @@ export function Dashboard() {
   // 选择了模型后只保留费用/Token 5 项 KPI（时长与会话数隐藏）
   const modelFiltered = !!(modelSel && modelSel.length)
   const kpiCards = modelFiltered ? cards1 : cards1.concat(cards2)
-  return h('div', { className: 'dd-root' },
-    secHead,
+  return page(secHead,
     h('div', { className: 'dd-dash' },
       h(FilterBar, {
         range: range, setRange: setRange,
@@ -144,12 +161,12 @@ export function Dashboard() {
       h('div', { className: 'dd-anim' + (anim ? ' on' : '') },
         h('div', { className: 'dd-rows' }, kpiCards.map(renderCard)),
         h('div', { className: 'dd-charts' },
-          h(TrendChart, { buckets: state.data.buckets || [], granularity: state.data.granularity || 'week' }),
+          h(TrendChart, { buckets: chartBuckets, granularity: state.data.granularity || 'week' }),
           h(HeatChart, { heat: state.data.heat || null })),
         h('div', { className: 'dd-side-row' },
           h(RadarCard, { models: meta.models || [], modelSel: modelSel }),
           h(CacheTrendCard, {
-            buckets: state.data.buckets || [], granularity: state.data.granularity || 'week',
+            buckets: chartBuckets, granularity: state.data.granularity || 'week',
             totals: t, models: meta.models || [], modelSel: modelSel,
             usd: costMode === 'usd',
             onPickModel: (id) => setModelSel(modelSel && modelSel.length === 1 && modelSel[0] === id ? null : [id])

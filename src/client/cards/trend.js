@@ -53,8 +53,8 @@ export function TrendChart(props) {
         h('span', { className: 'dd-swatch', style: { backgroundColor: s.color } }),
         h('span', null, s.label)))) : null,
       isDur ? h('div', { className: 'dd-legend' },
-        [{ key: 'active', label: '活跃时长', color: 'var(--dd-blue,#60a5fa)' },
-         { key: 'total', label: '总时长', color: 'rgba(96,165,250,0.3)' }].map((s) => h('button', {
+        [{ key: 'active', label: '活跃时长', color: 'var(--dd-blue,#3b82f6)' },
+         { key: 'total', label: '总时长', color: 'rgba(59,130,246,0.25)' }].map((s) => h('button', {
           key: s.key,
           type: 'button',
           title: (durSegs[s.key] ? '隐藏' : '显示') + s.label,

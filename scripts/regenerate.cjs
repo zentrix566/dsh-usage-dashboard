@@ -578,7 +578,10 @@ const pkg = {
         // dsh-client-runtime 在 0.2.0 桌面 bundle 中已退役（被 dsh-client-modules 取代）；
         // 两个名字都保留：inject 引用图中不存在的包会被浏览器侧静默跳过（arriveGraphRow
         // 对 graphRows.get(name) === undefined 直接 continue），旧版 DSH 仍能命中 runtime。
-        const toAdd = ['@deepseek-ai/dsh-client-runtime', '@deepseek-ai/dsh-client-modules', '@deepseek-ai/dsh-client-connection', '@deepseek-ai/dsh-client-ui-settings']
+        // v0.3.24：看板挂在中央面板——`main` 槽由 ui-layout 声明、`sidebar.panellist`
+        // 由 ui-sidebar 声明，这两个槽宿主必须先于本 bundle 加载；
+        // connection / ui-settings 自设置页入口移除后客户端不再引用，不再强制补回。
+        const toAdd = ['@deepseek-ai/dsh-client-runtime', '@deepseek-ai/dsh-client-modules', '@deepseek-ai/dsh-client-ui-layout', '@deepseek-ai/dsh-client-ui-sidebar']
         return [...new Set([...existing, ...toAdd])]
       })(),
       platform: existingPkg.dsh?.client?.platform || 'web'
